@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Türkçe Kelime Düzeltici</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --panel-soft: #f8fafc;
+      --text: #182033;
+      --muted: #667085;
+      --border: #d9e2ef;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --mint: #0f9f83;
+      --coral: #e25555;
+      --amber: #b7791f;
+      --shadow: 0 18px 50px rgba(22, 34, 51, 0.08);
+      --radius: 8px;
+      --radius-sm: 6px;
+      --focus: 0 0 0 3px rgba(37, 99, 235, 0.18);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        linear-gradient(135deg, rgba(37, 99, 235, 0.08), transparent 34%),
+        linear-gradient(315deg, rgba(15, 159, 131, 0.08), transparent 30%),
+        var(--bg);
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+    }
+
+    .app-shell {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 52px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 16px 18px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 14px;
+      z-index: 10;
+      backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius);
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), var(--mint));
+      box-shadow: 0 10px 24px rgba(37, 99, 235, 0.2);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      flex: 0 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.12rem, 2vw, 1.45rem);
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.35;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px;
+      flex: 0 0 auto;
+    }
+
+    .tab-btn {
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      color: #fff;
+      background: var(--accent);
+    }
+
+    main {
+      margin-top: 24px;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 0.95rem;
+      letter-spacing: 0.01em;
+    }
+
+    .panel-subtitle {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .panel-body {
+      padding: 20px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .editor-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .field-label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 0.79rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    textarea, .output-box, .text-input, .select-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--panel-soft);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.18s, box-shadow 0.18s, background 0.18s;
+    }
+
+    textarea {
+      display: block;
+      min-height: 310px;
+      padding: 16px;
+      line-height: 1.65;
+      resize: vertical;
+    }
+
+    textarea:focus, .text-input:focus, .select-input:focus {
+      border-color: var(--accent);
+      box-shadow: var(--focus);
+      background: #fff;
+    }
+
+    .output-box {
+      min-height: 310px;
+      padding: 16px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .placeholder {
+      color: #98a2b3;
+    }
+
+    .highlight {
+      background: rgba(37, 99, 235, 0.13);
+      color: var(--accent-dark);
+      border-radius: 4px;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+      padding: 1px 4px;
+      font-weight: 800;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-weight: 800;
+      transition: transform 0.18s, background 0.18s, border-color 0.18s;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      color: #fff;
+      background: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .btn-ghost {
+      color: var(--text);
+      background: #fff;
+      border-color: var(--border);
+    }
+
+    .btn-ghost:hover {
+      border-color: #b8c4d6;
+      background: var(--panel-soft);
+    }
+
+    .btn-success {
+      color: #fff;
+      background: var(--mint);
+    }
+
+    .btn-danger {
+      color: var(--coral);
+      background: #fff;
+      border-color: rgba(226, 85, 85, 0.34);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      display: inline-grid;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      color: var(--accent);
+      border-color: rgba(37, 99, 235, 0.35);
+    }
+
+    .icon-btn.danger:hover {
+      color: var(--coral);
+      border-color: rgba(226, 85, 85, 0.42);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--panel-soft);
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.35rem;
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .stat span {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .tips {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.91rem;
+      line-height: 1.5;
+    }
+
+    .tips li {
+      padding-left: 14px;
+      border-left: 3px solid rgba(15, 159, 131, 0.38);
+    }
+
+    .dict-tools {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 160px auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .text-input, .select-input {
+      min-height: 42px;
+      padding: 0 12px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .word-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 540px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .word-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #fff;
+    }
+
+    .word-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      max-width: 100%;
+    }
+
+    .pill-foreign {
+      color: #1f4faf;
+      background: rgba(37, 99, 235, 0.1);
+    }
+
+    .pill-turkish {
+      color: #0c735f;
+      background: rgba(15, 159, 131, 0.1);
+    }
+
+    .pill-kind {
+      color: #865b13;
+      background: rgba(183, 121, 31, 0.12);
+      font-size: 0.75rem;
+    }
+
+    .word-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .empty-state {
+      padding: 44px 18px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--panel-soft);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 12px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 30;
+      min-width: min(360px, calc(100vw - 32px));
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      color: #fff;
+      background: #182033;
+      box-shadow: var(--shadow);
+      text-align: center;
+      font-weight: 800;
+      transition: opacity 0.22s, transform 0.22s;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 960px) {
+      .workspace, .editor-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .dict-tools {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .app-shell {
+        width: min(100% - 20px, 1180px);
+        padding-top: 10px;
+      }
+
+      .topbar {
+        position: static;
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .tabs {
+        width: 100%;
+      }
+
+      .tab-btn {
+        flex: 1;
+      }
+
+      .panel-head, .panel-body {
+        padding: 16px;
+      }
+
+      .stats, .dict-tools {
+        grid-template-columns: 1fr;
+      }
+
+      .toolbar {
+        align-items: stretch;
+      }
+
+      .button-row, .toolbar .btn {
+        width: 100%;
+      }
+
+      .button-row .btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">TR</div>
+        <div>
+          <h1>Türkçe Kelime Düzeltici</h1>
+          <p>Yabancı kelimeleri Türkçe karşılıklarıyla, ek ve fiil çekimine dikkat ederek düzeltir.</p>
+        </div>
+      </div>
+      <nav class="tabs" aria-label="Sayfalar">
+        <button class="tab-btn active" id="tab-corrector" type="button" onclick="switchTab('corrector')">Düzeltici</button>
+        <button class="tab-btn" id="tab-dictionary" type="button" onclick="switchTab('dictionary')">Sözlük <span id="dict-count">0</span></button>
+      </nav>
+    </header>
+
+    <main>
+      <section class="page active" id="page-corrector">
+        <div class="workspace">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Metin düzeltme</h2>
+                <p class="panel-subtitle">Metni yazın; düzeltme canlı çalışır. İsterseniz Düzelt düğmesiyle yeniden işletebilirsiniz.</p>
+              </div>
+            </div>
+            <div class="panel-body stack">
+              <div class="editor-grid">
+                <label>
+                  <span class="field-label">Girdi</span>
+                  <textarea id="input-text" placeholder="Örnek: Listeyi check ettin mi? Dosyayı downloadladım. Settings'e gir." oninput="onInputChange()"></textarea>
+                </label>
+                <div>
+                  <span class="field-label">Düzeltilmiş metin</span>
+                  <div class="output-box" id="output-box"><span class="placeholder">Düzeltilmiş metin burada görünecek.</span></div>
+                </div>
+              </div>
+              <div class="toolbar">
+                <div class="button-row">
+                  <button class="btn btn-primary" type="button" onclick="correctText(true)">Düzelt</button>
+                  <button class="btn btn-ghost" type="button" onclick="clearText()">Temizle</button>
+                </div>
+                <div class="button-row">
+                  <button class="btn btn-success" type="button" onclick="copyOutput()">Kopyala</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="stack">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Durum</h2>
+                  <p class="panel-subtitle">Son düzeltme özeti.</p>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="stats">
+                  <div class="stat"><strong id="stat-replacements">0</strong><span>Değişim</span></div>
+                  <div class="stat"><strong id="stat-dict">0</strong><span>Sözlük</span></div>
+                  <div class="stat"><strong id="stat-chars">0</strong><span>Karakter</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2 class="panel-title">Örnekler</h2>
+                  <p class="panel-subtitle">Desteklenen kalıplardan bazıları.</p>
+                </div>
+              </div>
+              <div class="panel-body">
+                <ul class="tips">
+                  <li><strong>likela</strong> → <strong>beğen</strong></li>
+                  <li><strong>downloadladım</strong> → <strong>indirdim</strong></li>
+                  <li><strong>check ettin mi?</strong> → <strong>kontrol ettin mi?</strong></li>
+                  <li><strong>Settings'e gir.</strong> → <strong>Ayarlara gir.</strong></li>
+                  <li><strong>deletelemeden önce sor.</strong> → <strong>silmeden önce sor.</strong></li>
+                </ul>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="page" id="page-dictionary">
+        <div class="panel stack">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Sözlük yönetimi</h2>
+              <p class="panel-subtitle">Kök, karşılık ve tür seçimi çekim sonucunu belirler.</p>
+            </div>
+            <div class="search-row">
+              <input class="text-input" id="search-input" type="search" placeholder="Sözlükte ara" oninput="renderDictionary()" />
+            </div>
+          </div>
+          <div class="panel-body stack">
+            <div class="dict-tools">
+              <label>
+                <span class="field-label">Yabancı kök</span>
+                <input class="text-input" id="new-foreign" type="text" placeholder="örn. check" />
+              </label>
+              <label>
+                <span class="field-label">Türkçe karşılık</span>
+                <input class="text-input" id="new-turkish" type="text" placeholder="örn. kontrol et" />
+              </label>
+              <label>
+                <span class="field-label">Tür</span>
+                <select class="select-input" id="new-kind">
+                  <option value="auto" selected>Akıllı algıla</option>
+                  <option value="noun">İsim / sıfat</option>
+                  <option value="verb">Tek fiil</option>
+                  <option value="compoundVerb">Birleşik fiil</option>
+                </select>
+              </label>
+              <button class="btn btn-primary" type="button" onclick="addWord()">Ekle</button>
+            </div>
+            <div class="word-list" id="word-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "trkc_dict_v2";
+    const OLD_STORAGE_KEY = "trkc_dict";
+    const WORD_CHARS = "A-Za-zÇĞİÖŞÜçğıöşü";
+    const TR_VOWELS = new Set("aeıioöuü");
+    const BACK_VOWELS = new Set(["a", "ı", "o", "u"]);
+    const ROUNDED_VOWELS = new Set(["o", "u", "ö", "ü"]);
+    const VOICELESS = new Set("çfhkpsşt");
+
+    const DEFAULT_WORDS = [
+      { foreign: "download", turkish: "indir", kind: "verb" },
+      { foreign: "upload", turkish: "yükle", kind: "verb" },
+      { foreign: "update", turkish: "güncelle", kind: "verb" },
+      { foreign: "install", turkish: "kur", kind: "verb" },
+      { foreign: "uninstall", turkish: "kaldır", kind: "verb" },
+      { foreign: "delete", turkish: "sil", kind: "verb" },
+      { foreign: "save", turkish: "kaydet", kind: "verb" },
+      { foreign: "share", turkish: "paylaş", kind: "verb" },
+      { foreign: "search", turkish: "ara", kind: "verb" },
+      { foreign: "backup", turkish: "yedekle", kind: "verb" },
+      { foreign: "crash", turkish: "çök", kind: "verb" },
+      { foreign: "click", turkish: "tıkla", kind: "verb" },
+      { foreign: "drag", turkish: "sürükle", kind: "verb" },
+      { foreign: "scroll", turkish: "kaydır", kind: "verb" },
+      { foreign: "zoom", turkish: "yakınlaştır", kind: "verb" },
+      { foreign: "reset", turkish: "sıfırla", kind: "verb" },
+      { foreign: "format", turkish: "biçimlendir", kind: "verb" },
+      { foreign: "connect", turkish: "bağlan", kind: "verb" },
+      { foreign: "plan", turkish: "planla", kind: "verb" },
+      { foreign: "schedule", turkish: "programla", kind: "verb" },
+      { foreign: "review", turkish: "değerlendir", kind: "verb" },
+      { foreign: "approve", turkish: "onayla", kind: "verb" },
+      { foreign: "reject", turkish: "reddet", kind: "verb" },
+      { foreign: "submit", turkish: "gönder", kind: "verb" },
+      { foreign: "edit", turkish: "düzenle", kind: "verb" },
+      { foreign: "open", turkish: "aç", kind: "verb" },
+      { foreign: "close", turkish: "kapat", kind: "verb" },
+      { foreign: "start", turkish: "başlat", kind: "verb" },
+      { foreign: "stop", turkish: "durdur", kind: "verb" },
+      { foreign: "pause", turkish: "duraklat", kind: "verb" },
+      { foreign: "play", turkish: "oynat", kind: "verb" },
+      { foreign: "skip", turkish: "atla", kind: "verb" },
+      { foreign: "refresh", turkish: "yenile", kind: "verb" },
+      { foreign: "tag", turkish: "etiketle", kind: "verb" },
+      { foreign: "block", turkish: "engelle", kind: "verb" },
+      { foreign: "like", turkish: "beğen", kind: "verb" },
+      { foreign: "call", turkish: "ara", kind: "verb" },
+      { foreign: "meet", turkish: "buluş", kind: "verb" },
+
+      { foreign: "check", turkish: "kontrol et", kind: "compoundVerb" },
+      { foreign: "cancel", turkish: "iptal et", kind: "compoundVerb" },
+      { foreign: "login", turkish: "giriş yap", kind: "compoundVerb" },
+      { foreign: "logout", turkish: "çıkış yap", kind: "compoundVerb" },
+      { foreign: "sync", turkish: "senkronize et", kind: "compoundVerb" },
+      { foreign: "reboot", turkish: "yeniden başlat", kind: "compoundVerb" },
+      { foreign: "disconnect", turkish: "bağlantıyı kes", kind: "compoundVerb" },
+      { foreign: "comment", turkish: "yorum yap", kind: "compoundVerb" },
+      { foreign: "follow", turkish: "takip et", kind: "compoundVerb" },
+      { foreign: "unfollow", turkish: "takipten çık", kind: "compoundVerb" },
+      { foreign: "report", turkish: "şikayet et", kind: "compoundVerb" },
+      { foreign: "chat", turkish: "sohbet et", kind: "compoundVerb" },
+      { foreign: "invite", turkish: "davet et", kind: "compoundVerb" },
+      { foreign: "repost", turkish: "yeniden paylaş", kind: "compoundVerb" },
+
+      { foreign: "password", turkish: "şifre", kind: "noun" },
+      { foreign: "username", turkish: "kullanıcı adı", kind: "noun" },
+      { foreign: "profile", turkish: "profil", kind: "noun" },
+      { foreign: "notification", turkish: "bildirim", kind: "noun" },
+      { foreign: "setting", turkish: "ayar", kind: "noun" },
+      { foreign: "settings", turkish: "ayarlar", kind: "noun" },
+      { foreign: "screenshot", turkish: "ekran görüntüsü", kind: "noun" },
+      { foreign: "bug", turkish: "hata", kind: "noun" },
+      { foreign: "link", turkish: "bağlantı", kind: "noun" },
+      { foreign: "buffer", turkish: "arabellek", kind: "noun" },
+      { foreign: "cache", turkish: "önbellek", kind: "noun" },
+      { foreign: "folder", turkish: "klasör", kind: "noun" },
+      { foreign: "file", turkish: "dosya", kind: "noun" },
+      { foreign: "network", turkish: "ağ", kind: "noun" },
+      { foreign: "deadline", turkish: "son tarih", kind: "noun" },
+      { foreign: "feedback", turkish: "geri bildirim", kind: "noun" },
+      { foreign: "meeting", turkish: "toplantı", kind: "noun" },
+      { foreign: "project", turkish: "proje", kind: "noun" },
+      { foreign: "task", turkish: "görev", kind: "noun" },
+      { foreign: "team", turkish: "takım", kind: "noun" },
+      { foreign: "story", turkish: "hikaye", kind: "noun" },
+      { foreign: "post", turkish: "gönderi", kind: "noun" },
+      { foreign: "feed", turkish: "akış", kind: "noun" },
+      { foreign: "message", turkish: "mesaj", kind: "noun" },
+      { foreign: "event", turkish: "etkinlik", kind: "noun" },
+      { foreign: "ok", turkish: "tamam", kind: "noun" },
+      { foreign: "okay", turkish: "tamam", kind: "noun" },
+      { foreign: "cool", turkish: "harika", kind: "noun" },
+      { foreign: "nice", turkish: "güzel", kind: "noun" },
+      { foreign: "sure", turkish: "tabii", kind: "noun" },
+      { foreign: "sorry", turkish: "özür dilerim", kind: "noun" },
+      { foreign: "bye", turkish: "hoşça kal", kind: "noun" },
+      { foreign: "hi", turkish: "merhaba", kind: "noun" },
+      { foreign: "hello", turkish: "merhaba", kind: "noun" },
+      { foreign: "thanks", turkish: "teşekkürler", kind: "noun" },
+      { foreign: "thank you", turkish: "teşekkür ederim", kind: "noun" },
+      { foreign: "please", turkish: "lütfen", kind: "noun" },
+      { foreign: "yes", turkish: "evet", kind: "noun" },
+      { foreign: "no", turkish: "hayır", kind: "noun" },
+      { foreign: "maybe", turkish: "belki", kind: "noun" },
+      { foreign: "done", turkish: "tamamlandı", kind: "noun" },
+      { foreign: "next", turkish: "sonraki", kind: "noun" },
+      { foreign: "back", turkish: "geri", kind: "noun" },
+      { foreign: "forward", turkish: "ileri", kind: "noun" }
+    ];
+
+    const FORMS = [
+      "past_1sg", "past_2sg", "past_3sg", "past_1pl", "past_2pl", "past_3pl",
+      "pres_1sg", "pres_2sg", "pres_3sg", "pres_1pl", "pres_2pl", "pres_3pl",
+      "pres_cond_1sg", "pres_cond_2sg", "pres_cond_3sg", "pres_cond_1pl", "pres_cond_2pl", "pres_cond_3pl",
+      "fut_1sg", "fut_2sg", "fut_3sg", "fut_1pl", "fut_2pl", "fut_3pl",
+      "rep_1sg", "rep_2sg", "rep_3sg", "rep_1pl", "rep_2pl", "rep_3pl",
+      "plup_1sg", "plup_2sg", "plup_3sg", "plup_1pl", "plup_2pl", "plup_3pl",
+      "inf", "ger_by", "part_subj", "cond_1sg", "cond_2sg", "cond_3sg", "cond_1pl",
+      "vn_acc", "vn_neg_abl", "pp_abl", "imp_2sg"
+    ];
+
+    const SUFFIX_TABLE = [
+      ["mışsınız", "rep_2pl"], ["mişsiniz", "rep_2pl"], ["muşsunuz", "rep_2pl"], ["müşsünüz", "rep_2pl"],
+      ["mışlar", "rep_3pl"], ["mişler", "rep_3pl"], ["muşlar", "rep_3pl"], ["müşler", "rep_3pl"],
+      ["mışsın", "rep_2sg"], ["mişsin", "rep_2sg"], ["muşsun", "rep_2sg"], ["müşsün", "rep_2sg"],
+      ["mışım", "rep_1sg"], ["mişim", "rep_1sg"], ["muşum", "rep_1sg"], ["müşüm", "rep_1sg"],
+      ["mışız", "rep_1pl"], ["mişiz", "rep_1pl"], ["muşuz", "rep_1pl"], ["müşüz", "rep_1pl"],
+      ["mış", "rep_3sg"], ["miş", "rep_3sg"], ["muş", "rep_3sg"], ["müş", "rep_3sg"],
+      ["ıyorsunuz", "pres_2pl"], ["iyorsunuz", "pres_2pl"], ["uyorsunuz", "pres_2pl"], ["üyorsunuz", "pres_2pl"],
+      ["ıyorlar", "pres_3pl"], ["iyorlar", "pres_3pl"], ["uyorlar", "pres_3pl"], ["üyorlar", "pres_3pl"],
+      ["ıyoruz", "pres_1pl"], ["iyoruz", "pres_1pl"], ["uyoruz", "pres_1pl"], ["üyoruz", "pres_1pl"],
+      ["ıyorsun", "pres_2sg"], ["iyorsun", "pres_2sg"], ["uyorsun", "pres_2sg"], ["üyorsun", "pres_2sg"],
+      ["ıyorum", "pres_1sg"], ["iyorum", "pres_1sg"], ["uyorum", "pres_1sg"], ["üyorum", "pres_1sg"],
+      ["ıyor", "pres_3sg"], ["iyor", "pres_3sg"], ["uyor", "pres_3sg"], ["üyor", "pres_3sg"],
+      ["yorsanız", "pres_cond_2pl"], ["yorlarsa", "pres_cond_3pl"], ["yorsam", "pres_cond_1sg"],
+      ["yorsan", "pres_cond_2sg"], ["yorsa", "pres_cond_3sg"], ["yorsak", "pres_cond_1pl"],
+      ["yorsunuz", "pres_2pl"], ["yorlar", "pres_3pl"], ["yoruz", "pres_1pl"], ["yorsun", "pres_2sg"],
+      ["yorum", "pres_1sg"], ["yor", "pres_3sg"],
+      ["yacağınız", "fut_2pl"], ["yeceğiniz", "fut_2pl"], ["yacaklar", "fut_3pl"], ["yecekler", "fut_3pl"],
+      ["yacağım", "fut_1sg"], ["yeceğim", "fut_1sg"], ["yacaksın", "fut_2sg"], ["yeceksin", "fut_2sg"],
+      ["yacağız", "fut_1pl"], ["yeceğiz", "fut_1pl"], ["yacak", "fut_3sg"], ["yecek", "fut_3sg"],
+      ["dınız", "past_2pl"], ["diniz", "past_2pl"], ["dunuz", "past_2pl"], ["dünüz", "past_2pl"],
+      ["tınız", "past_2pl"], ["tiniz", "past_2pl"], ["tunuz", "past_2pl"], ["tünüz", "past_2pl"],
+      ["dılar", "past_3pl"], ["diler", "past_3pl"], ["dular", "past_3pl"], ["düler", "past_3pl"],
+      ["tılar", "past_3pl"], ["tiler", "past_3pl"], ["tular", "past_3pl"], ["tüler", "past_3pl"],
+      ["dım", "past_1sg"], ["dim", "past_1sg"], ["dum", "past_1sg"], ["düm", "past_1sg"],
+      ["tım", "past_1sg"], ["tim", "past_1sg"], ["tum", "past_1sg"], ["tüm", "past_1sg"],
+      ["dın", "past_2sg"], ["din", "past_2sg"], ["dun", "past_2sg"], ["dün", "past_2sg"],
+      ["tın", "past_2sg"], ["tin", "past_2sg"], ["tun", "past_2sg"], ["tün", "past_2sg"],
+      ["dık", "past_1pl"], ["dik", "past_1pl"], ["duk", "past_1pl"], ["dük", "past_1pl"],
+      ["tık", "past_1pl"], ["tik", "past_1pl"], ["tuk", "past_1pl"], ["tük", "past_1pl"],
+      ["dı", "past_3sg"], ["di", "past_3sg"], ["du", "past_3sg"], ["dü", "past_3sg"],
+      ["tı", "past_3sg"], ["ti", "past_3sg"], ["tu", "past_3sg"], ["tü", "past_3sg"],
+      ["yarak", "ger_by"], ["yerek", "ger_by"], ["arak", "ger_by"], ["erek", "ger_by"],
+      ["yan", "part_subj"], ["yen", "part_subj"], ["an", "part_subj"], ["en", "part_subj"],
+      ["mak", "inf"], ["mek", "inf"],
+      ["sam", "cond_1sg"], ["sem", "cond_1sg"], ["san", "cond_2sg"], ["sen", "cond_2sg"],
+      ["sa", "cond_3sg"], ["se", "cond_3sg"], ["sak", "cond_1pl"], ["sek", "cond_1pl"],
+      ["mıştınız", "plup_2pl"], ["miştiniz", "plup_2pl"], ["muştunuz", "plup_2pl"], ["müştünüz", "plup_2pl"],
+      ["mıştılar", "plup_3pl"], ["miştiler", "plup_3pl"], ["muştular", "plup_3pl"], ["müştüler", "plup_3pl"],
+      ["mıştım", "plup_1sg"], ["miştim", "plup_1sg"], ["muştum", "plup_1sg"], ["müştüm", "plup_1sg"],
+      ["mıştın", "plup_2sg"], ["miştin", "plup_2sg"], ["muştun", "plup_2sg"], ["müştün", "plup_2sg"],
+      ["mıştık", "plup_1pl"], ["miştik", "plup_1pl"], ["muştuk", "plup_1pl"], ["müştük", "plup_1pl"],
+      ["mıştı", "plup_3sg"], ["mişti", "plup_3sg"], ["muştu", "plup_3sg"], ["müştü", "plup_3sg"],
+      ["mayı", "vn_acc"], ["meyi", "vn_acc"], ["muyu", "vn_acc"], ["müyü", "vn_acc"],
+      ["madan", "vn_neg_abl"], ["meden", "vn_neg_abl"],
+      ["dıktan", "pp_abl"], ["dikten", "pp_abl"], ["duktan", "pp_abl"], ["dükten", "pp_abl"],
+      ["tıktan", "pp_abl"], ["tikten", "pp_abl"], ["tuktan", "pp_abl"], ["tükten", "pp_abl"],
+      ["", "imp_2sg"]
+    ];
+
+    let dictionary = [];
+    let lastOutput = "";
+    let toastTimer = null;
+
+    function trLower(value) {
+      return String(value || "").toLocaleLowerCase("tr-TR");
+    }
+
+    function escapeRegExp(value) {
+      return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function lastVowel(value) {
+      const s = trLower(value);
+      for (let i = s.length - 1; i >= 0; i--) {
+        if (TR_VOWELS.has(s[i])) return s[i];
+      }
+      return "a";
+    }
+
+    function h2(value) {
+      return BACK_VOWELS.has(lastVowel(value)) ? "a" : "e";
+    }
+
+    function h4(value) {
+      const v = lastVowel(value);
+      if (BACK_VOWELS.has(v)) return ROUNDED_VOWELS.has(v) ? "u" : "ı";
+      return ROUNDED_VOWELS.has(v) ? "ü" : "i";
+    }
+
+    function endsVowel(value) {
+      return TR_VOWELS.has(trLower(value).slice(-1));
+    }
+
+    function dt(value) {
+      return VOICELESS.has(trLower(value).slice(-1)) ? "t" : "d";
+    }
+
+    function presBase(stem) {
+      if (stem === "et") return "edi";
+      if (endsVowel(stem)) {
+        const cut = stem.slice(0, -1);
+        return cut + h4(cut);
+      }
+      return stem + h4(stem);
+    }
+
+    function futBase(stem) {
+      if (stem === "et") return "edece";
+      const glide = endsVowel(stem) ? "y" : "";
+      return stem + glide + h2(stem) + "c" + h2(stem);
+    }
+
+    function pastBase(stem) {
+      return stem + dt(stem) + h4(stem);
+    }
+
+    function misStem(stem) {
+      const v = lastVowel(stem);
+      const suffix = BACK_VOWELS.has(v) ? (ROUNDED_VOWELS.has(v) ? "muş" : "mış") : (ROUNDED_VOWELS.has(v) ? "müş" : "miş");
+      return stem + suffix;
+    }
+
+    function conjugate(stem, form) {
+      const H2 = h2(stem);
+      const H4 = h4(stem);
+      const ev = endsVowel(stem);
+
+      if (stem === "et") {
+        if (form === "ger_by") return "ederek";
+        if (form === "part_subj") return "eden";
+        if (form === "fut_1sg") return "edeceğim";
+        if (form === "fut_2sg") return "edeceksin";
+        if (form === "fut_3sg") return "edecek";
+        if (form === "fut_1pl") return "edeceğiz";
+        if (form === "fut_2pl") return "edeceksiniz";
+        if (form === "fut_3pl") return "edecekler";
+      }
+
+      const pb = pastBase(stem);
+      const pr = presBase(stem);
+      const fb = futBase(stem);
+      const ms = misStem(stem);
+
+      switch (form) {
+        case "past_1sg": return pb + "m";
+        case "past_2sg": return pb + "n";
+        case "past_3sg": return pb;
+        case "past_1pl": return pb + "k";
+        case "past_2pl": return pb + "n" + H4 + "z";
+        case "past_3pl": return pb + "l" + H2 + "r";
+        case "pres_1sg": return pr + "yorum";
+        case "pres_2sg": return pr + "yorsun";
+        case "pres_3sg": return pr + "yor";
+        case "pres_1pl": return pr + "yoruz";
+        case "pres_2pl": return pr + "yorsunuz";
+        case "pres_3pl": return pr + "yorlar";
+        case "pres_cond_1sg": return pr + "yorsam";
+        case "pres_cond_2sg": return pr + "yorsan";
+        case "pres_cond_3sg": return pr + "yorsa";
+        case "pres_cond_1pl": return pr + "yorsak";
+        case "pres_cond_2pl": return pr + "yorsanız";
+        case "pres_cond_3pl": return pr + "yorlarsa";
+        case "fut_1sg": return fb + "ğ" + H4 + "m";
+        case "fut_2sg": return fb + "ks" + H4 + "n";
+        case "fut_3sg": return fb + "k";
+        case "fut_1pl": return fb + "ğ" + H4 + "z";
+        case "fut_2pl": return fb + "ks" + H4 + "n" + H4 + "z";
+        case "fut_3pl": return fb + "kl" + H2 + "r";
+        case "rep_1sg": return ms + H4 + "m";
+        case "rep_2sg": return ms + "s" + H4 + "n";
+        case "rep_3sg": return ms;
+        case "rep_1pl": return ms + H4 + "z";
+        case "rep_2pl": return ms + "s" + H4 + "n" + H4 + "z";
+        case "rep_3pl": return ms + "l" + h2(ms) + "r";
+        case "plup_1sg": return ms + dt(ms) + h4(ms) + "m";
+        case "plup_2sg": return ms + dt(ms) + h4(ms) + "n";
+        case "plup_3sg": return ms + dt(ms) + h4(ms);
+        case "plup_1pl": return ms + dt(ms) + h4(ms) + "k";
+        case "plup_2pl": return ms + dt(ms) + h4(ms) + "n" + h4(ms) + "z";
+        case "plup_3pl": return ms + dt(ms) + h4(ms) + "l" + h2(ms) + "r";
+        case "inf": return stem + "m" + H2 + "k";
+        case "ger_by": return stem + (ev ? "y" : "") + H2 + "r" + H2 + "k";
+        case "part_subj": return stem + (ev ? "y" : "") + H2 + "n";
+        case "cond_1sg": return stem + "s" + H2 + "m";
+        case "cond_2sg": return stem + "s" + H2 + "n";
+        case "cond_3sg": return stem + "s" + H2;
+        case "cond_1pl": return stem + "s" + H2 + "k";
+        case "vn_acc": {
+          const verbalNoun = stem + (H2 === "a" ? "ma" : "me");
+          return verbalNoun + "y" + h4(verbalNoun);
+        }
+        case "vn_neg_abl": return stem + (H2 === "a" ? "madan" : "meden");
+        case "pp_abl": {
+          const participle = stem + dt(stem) + H4 + "k";
+          return participle + "t" + h2(participle) + "n";
+        }
+        case "imp_2sg": return stem;
+        default: return stem;
+      }
+    }
+
+    function identifyConjugation(core) {
+      const lc = trLower(core);
+      for (const [pattern, form] of SUFFIX_TABLE) {
+        if (lc === pattern) return form;
+      }
+      return null;
+    }
+
+    function cleanSuffix(suffix) {
+      return trLower(suffix || "").replace(/^['’]+/, "");
+    }
+
+    function stripVerbalizer(foreignRoot, suffix) {
+      const raw = cleanSuffix(suffix);
+      if (!raw) return null;
+      const rootTail = trLower(foreignRoot).slice(-1);
+      const withTail = rootTail + raw;
+      if (raw.startsWith("la") || raw.startsWith("le")) return raw.slice(2);
+      if (raw.startsWith("lı") || raw.startsWith("li") || raw.startsWith("lu") || raw.startsWith("lü")) return raw.slice(1);
+      if (withTail.startsWith("la") || withTail.startsWith("le")) return withTail.slice(2);
+      if (withTail.startsWith("lı") || withTail.startsWith("li") || withTail.startsWith("lu") || withTail.startsWith("lü")) return withTail.slice(1);
+      return null;
+    }
+
+    function processCore(verb, core, depth = 0) {
+      if (depth > 4) return null;
+      const lc = cleanSuffix(core);
+      const form = identifyConjugation(lc);
+      if (form) return conjugate(verb, form);
+
+      const abilityPresent = lc.match(/^y?(am[ıi]|em[ie])(yor.*)$/);
+      if (abilityPresent) {
+        const glide = endsVowel(verb) ? "y" : "";
+        const negStem = verb + glide + (h2(verb) === "a" ? "ama" : "eme");
+        return processCore(negStem, abilityPresent[2], depth + 1);
+      }
+
+      const inability = lc.match(/^y?(ama|eme)(.*)$/);
+      if (inability) {
+        const glide = endsVowel(verb) ? "y" : "";
+        const negStem = verb + glide + (h2(verb) === "a" ? "ama" : "eme");
+        return processCore(negStem, inability[2], depth + 1);
+      }
+
+      const negative = lc.match(/^m([ae])(.+)$/);
+      if (negative) {
+        const negStem = verb + (h2(verb) === "a" ? "ma" : "me");
+        return processCore(negStem, negative[2], depth + 1);
+      }
+
+      return null;
+    }
+
+    function tryVerbConjugation(foreignRoot, suffix, turkishVerb) {
+      const core = stripVerbalizer(foreignRoot, suffix);
+      if (core === null) return null;
+      return processCore(turkishVerb, core);
+    }
+
+    function splitCompound(turkish) {
+      const parts = turkish.trim().split(/\s+/);
+      if (parts.length < 2) return null;
+      const aux = parts.pop();
+      return { prefix: parts.join(" "), aux };
+    }
+
+    function tryCompoundConjugation(foreignRoot, suffix, turkish) {
+      const compound = splitCompound(turkish);
+      if (!compound) return null;
+      const aux = tryVerbConjugation(foreignRoot, suffix, compound.aux);
+      if (!aux) return null;
+      return compound.prefix + " " + aux;
+    }
+
+    function harmonizeNounSuffix(turkish, suffix) {
+      const lc = cleanSuffix(suffix);
+      if (!lc) return "";
+      const last = trLower(turkish).slice(-1);
+      const buffer = endsVowel(turkish) ? "y" : "";
+
+      if (lc === "e" || lc === "a") return buffer + h2(turkish);
+      if (["ı", "i", "u", "ü"].includes(lc)) return buffer + h4(turkish);
+      if (/^[dt][ae]$/.test(lc)) return (VOICELESS.has(last) ? "t" : "d") + h2(turkish);
+      if (/^[dt][ae]n$/.test(lc)) return (VOICELESS.has(last) ? "t" : "d") + h2(turkish) + "n";
+      if (lc === "ler" || lc === "lar") return h2(turkish) === "a" ? "lar" : "ler";
+      if (/^l[ae]r[ae]$/.test(lc)) {
+        const plural = turkish + (h2(turkish) === "a" ? "lar" : "ler");
+        return (h2(turkish) === "a" ? "lar" : "ler") + h2(plural);
+      }
+      return suffix.replace(/^['’]+/, "");
+    }
+
+    function preserveCase(original, replacement) {
+      if (!original || !replacement) return replacement;
+      const first = original[0];
+      if (first !== trLower(first)) return replacement[0].toLocaleUpperCase("tr-TR") + replacement.slice(1);
+      return replacement;
+    }
+
+    function lastWord(value) {
+      const words = String(value || "").match(new RegExp(`[${WORD_CHARS}]+`, "g"));
+      return words ? words[words.length - 1] : value;
+    }
+
+    function harmonizeQuestionParticle(previousWord, particle) {
+      const lc = trLower(particle);
+      const vowel = h4(previousWord);
+      if (/^m[ıiuü]s[ıiuü]n[ıiuü]z$/.test(lc)) return `m${vowel}s${vowel}n${vowel}z`;
+      if (/^m[ıiuü]s[ıiuü]n$/.test(lc)) return `m${vowel}s${vowel}n`;
+      if (/^m[ıiuü]yd[ıiuü]$/.test(lc)) return `m${vowel}yd${vowel}`;
+      if (/^m[ıiuü]$/.test(lc)) return `m${vowel}`;
+      return particle;
+    }
+
+    function replacementFor(entry, originalRoot, suffix) {
+      const hasSuffix = cleanSuffix(suffix).length > 0;
+      let replacement = entry.turkish;
+
+      if (entry.kind === "auto" && hasSuffix) {
+        replacement =
+          tryCompoundConjugation(originalRoot, suffix, entry.turkish) ||
+          tryVerbConjugation(originalRoot, suffix, entry.turkish) ||
+          entry.turkish + harmonizeNounSuffix(entry.turkish, suffix);
+      } else if (entry.kind === "verb" && hasSuffix) {
+        replacement = tryVerbConjugation(originalRoot, suffix, entry.turkish) || entry.turkish + cleanSuffix(suffix);
+      } else if (entry.kind === "compoundVerb" && hasSuffix) {
+        replacement = tryCompoundConjugation(originalRoot, suffix, entry.turkish) || entry.turkish + cleanSuffix(suffix);
+      } else if (entry.kind === "noun" && hasSuffix) {
+        replacement = entry.turkish + harmonizeNounSuffix(entry.turkish, suffix);
+      }
+
+      return preserveCase(originalRoot, replacement);
+    }
+
+    function hasOverlap(spans, start, end) {
+      return spans.some(span => start < span.end && end > span.start);
+    }
+
+    function addCompoundPhraseSpans(text, entries, spans) {
+      for (const entry of entries) {
+        if (entry.kind !== "compoundVerb") continue;
+        const compound = splitCompound(entry.turkish);
+        if (!compound) continue;
+        const escaped = escapeRegExp(entry.foreign).replace(/\s+/g, "\\s+");
+        const regex = new RegExp(`(^|[^${WORD_CHARS}])(${escaped})(\\s+)([${WORD_CHARS}]+)`, "gi");
+        let match;
+        while ((match = regex.exec(text)) !== null) {
+          const start = match.index + match[1].length;
+          const root = match[2];
+          const gap = match[3];
+          const auxToken = match[4];
+          const end = start + root.length + gap.length + auxToken.length;
+          if (hasOverlap(spans, start, end)) continue;
+          if (!looksLikeAuxiliary(auxToken, compound.aux)) continue;
+          spans.push({
+            start,
+            end: start + root.length,
+            original: root,
+            replacement: preserveCase(root, compound.prefix)
+          });
+        }
+      }
+    }
+
+    function looksLikeAuxiliary(token, aux) {
+      const lc = trLower(token);
+      const generated = new Set(FORMS.map(form => trLower(conjugate(aux, form))));
+      const negStem = aux + (h2(aux) === "a" ? "ma" : "me");
+      FORMS.forEach(form => generated.add(trLower(conjugate(negStem, form))));
+      if (generated.has(lc)) return true;
+      if (aux === "et" && /^(et|ed|ett|etm|ede)/.test(lc)) return true;
+      if (aux === "yap" && /^yap/.test(lc)) return true;
+      if (aux === "kes" && /^kes/.test(lc)) return true;
+      if (aux === "çık" && /^çık/.test(lc)) return true;
+      if (aux === "paylaş" && /^paylaş/.test(lc)) return true;
+      if (aux === "başlat" && /^başlat/.test(lc)) return true;
+      return false;
+    }
+
+    function collectSpans(text) {
+      const spans = [];
+      const sorted = [...dictionary].sort((a, b) => b.foreign.length - a.foreign.length);
+      addCompoundPhraseSpans(text, sorted, spans);
+
+      for (const entry of sorted) {
+        const escaped = escapeRegExp(entry.foreign).replace(/\s+/g, "\\s+");
+        const regex = new RegExp(`(^|[^${WORD_CHARS}])(${escaped})([${WORD_CHARS}'’]*)`, "gi");
+        let match;
+        while ((match = regex.exec(text)) !== null) {
+          const start = match.index + match[1].length;
+          const originalRoot = match[2];
+          const suffix = match[3] || "";
+          const end = start + originalRoot.length + suffix.length;
+          if (hasOverlap(spans, start, end)) continue;
+          const replacement = replacementFor(entry, originalRoot, suffix);
+          if (replacement === match[0]) continue;
+          spans.push({
+            start,
+            end,
+            original: text.slice(start, end),
+            replacement
+          });
+        }
+      }
+
+      return spans.sort((a, b) => a.start - b.start);
+    }
+
+    function applySpans(text, spans) {
+      let cursor = 0;
+      let plain = "";
+      let html = "";
+
+      for (let i = 0; i < spans.length; i++) {
+        const span = spans[i];
+        plain += text.slice(cursor, span.start);
+        plain += span.replacement;
+        html += escapeHtml(text.slice(cursor, span.start));
+        html += `<span class="highlight">${escapeHtml(span.replacement)}</span>`;
+        cursor = span.end;
+
+        const nextStart = spans[i + 1] ? spans[i + 1].start : text.length;
+        const tail = text.slice(cursor, nextStart);
+        const question = tail.match(new RegExp(`^(\\s+)(m[ıiuü](?:s[ıiuü]n(?:[ıiuü]z)?|yd[ıiuü])?)(?=$|[^${WORD_CHARS}])`, "i"));
+        if (question) {
+          const adjusted = harmonizeQuestionParticle(lastWord(span.replacement), question[2]);
+          plain += question[1] + adjusted;
+          html += escapeHtml(question[1] + adjusted);
+          cursor += question[1].length + question[2].length;
+        }
+      }
+
+      plain += text.slice(cursor);
+      html += escapeHtml(text.slice(cursor));
+      return { plain, html };
+    }
+
+    function correctText(showMessage = false) {
+      const input = document.getElementById("input-text").value;
+      document.getElementById("stat-chars").textContent = input.length;
+
+      if (!input.trim()) {
+        lastOutput = "";
+        document.getElementById("output-box").innerHTML = '<span class="placeholder">Düzeltilmiş metin burada görünecek.</span>';
+        document.getElementById("stat-replacements").textContent = "0";
+        if (showMessage) showToast("Düzeltmek için metin girin.");
+        return;
+      }
+
+      const spans = collectSpans(input);
+      const result = applySpans(input, spans);
+      lastOutput = result.plain;
+      document.getElementById("output-box").innerHTML = result.html || '<span class="placeholder">Değiştirilecek kelime bulunamadı.</span>';
+      document.getElementById("stat-replacements").textContent = spans.length;
+      document.getElementById("stat-dict").textContent = dictionary.length;
+      if (showMessage) showToast(spans.length ? `${spans.length} değişim yapıldı.` : "Değiştirilecek kelime bulunamadı.");
+    }
+
+    function onInputChange() {
+      clearTimeout(window.__correctDebounce);
+      window.__correctDebounce = setTimeout(() => correctText(false), 260);
+    }
+
+    function clearText() {
+      document.getElementById("input-text").value = "";
+      correctText(false);
+      showToast("Metin temizlendi.");
+    }
+
+    async function copyOutput() {
+      if (!lastOutput) {
+        showToast("Kopyalanacak düzeltilmiş metin yok.");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(lastOutput);
+        showToast("Düzeltilmiş metin kopyalandı.");
+      } catch {
+        showToast("Tarayıcı kopyalamaya izin vermedi.");
+      }
+    }
+
+    function normalizeEntry(entry) {
+      const foreign = trLower(entry.foreign || entry.f || "").trim();
+      const turkish = String(entry.turkish || entry.t || "").trim();
+      let kind = entry.kind || (entry.v ? "verb" : "auto");
+      if (kind === "auto" && /\s+(et|yap|kes|çık|başlat|paylaş)$/.test(trLower(turkish))) kind = "compoundVerb";
+      if (!["auto", "noun", "verb", "compoundVerb"].includes(kind)) kind = "auto";
+      return foreign && turkish ? { foreign, turkish, kind } : null;
+    }
+
+    function loadDictionary() {
+      const byForeign = new Map();
+      const defaults = DEFAULT_WORDS.map(normalizeEntry).filter(Boolean);
+
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(OLD_STORAGE_KEY);
+        const parsed = stored ? JSON.parse(stored) : [];
+        [...defaults, ...parsed.map(normalizeEntry).filter(Boolean)].forEach(entry => byForeign.set(entry.foreign, entry));
+      } catch {
+        defaults.forEach(entry => byForeign.set(entry.foreign, entry));
+      }
+
+      if (byForeign.size === 0) defaults.forEach(entry => byForeign.set(entry.foreign, entry));
+      dictionary = [...byForeign.values()].sort((a, b) => a.foreign.localeCompare(b.foreign, "tr"));
+      saveDictionary();
+    }
+
+    function saveDictionary() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(dictionary));
+      document.getElementById("dict-count").textContent = dictionary.length;
+      document.getElementById("stat-dict").textContent = dictionary.length;
+    }
+
+    function addWord() {
+      const foreignEl = document.getElementById("new-foreign");
+      const turkishEl = document.getElementById("new-turkish");
+      const kindEl = document.getElementById("new-kind");
+      const entry = normalizeEntry({
+        foreign: foreignEl.value,
+        turkish: turkishEl.value,
+        kind: kindEl.value
+      });
+
+      if (!entry) {
+        showToast("Yabancı kök ve Türkçe karşılık gerekli.");
+        return;
+      }
+      if (dictionary.some(item => item.foreign === entry.foreign)) {
+        showToast("Bu kök zaten sözlükte var.");
+        return;
+      }
+
+      dictionary.unshift(entry);
+      saveDictionary();
+      renderDictionary();
+      foreignEl.value = "";
+      turkishEl.value = "";
+      kindEl.value = "auto";
+      foreignEl.focus();
+      correctText(false);
+      showToast("Kelime eklendi.");
+    }
+
+    function deleteWord(index) {
+      dictionary.splice(index, 1);
+      saveDictionary();
+      renderDictionary();
+      correctText(false);
+      showToast("Kelime silindi.");
+    }
+
+    function editWord(index) {
+      const current = dictionary[index];
+      const foreign = prompt("Yabancı kök:", current.foreign);
+      if (foreign === null) return;
+      const turkish = prompt("Türkçe karşılık:", current.turkish);
+      if (turkish === null) return;
+      const kind = prompt("Tür: auto, noun, verb veya compoundVerb", current.kind);
+      if (kind === null) return;
+
+      const updated = normalizeEntry({ foreign, turkish, kind });
+      if (!updated) {
+        showToast("Güncelleme için alanlar boş olamaz.");
+        return;
+      }
+      const duplicate = dictionary.some((item, itemIndex) => itemIndex !== index && item.foreign === updated.foreign);
+      if (duplicate) {
+        showToast("Bu kök başka bir kayıtta var.");
+        return;
+      }
+
+      dictionary[index] = updated;
+      saveDictionary();
+      renderDictionary();
+      correctText(false);
+      showToast("Kelime güncellendi.");
+    }
+
+    function kindLabel(kind) {
+      if (kind === "auto") return "Akıllı";
+      if (kind === "verb") return "Tek fiil";
+      if (kind === "compoundVerb") return "Birleşik fiil";
+      return "İsim / sıfat";
+    }
+
+    function renderDictionary() {
+      const list = document.getElementById("word-list");
+      const search = trLower(document.getElementById("search-input").value).trim();
+      const rows = dictionary
+        .map((entry, index) => ({ entry, index }))
+        .filter(({ entry }) => !search || entry.foreign.includes(search) || trLower(entry.turkish).includes(search) || kindLabel(entry.kind).toLocaleLowerCase("tr-TR").includes(search));
+
+      if (!rows.length) {
+        list.innerHTML = '<div class="empty-state">Sonuç bulunamadı.</div>';
+        return;
+      }
+
+      list.innerHTML = rows.map(({ entry, index }) => `
+        <div class="word-item">
+          <div class="word-main">
+            <span class="pill pill-foreign">${escapeHtml(entry.foreign)}</span>
+            <span aria-hidden="true">→</span>
+            <span class="pill pill-turkish">${escapeHtml(entry.turkish)}</span>
+            <span class="pill pill-kind">${kindLabel(entry.kind)}</span>
+          </div>
+          <div class="word-actions">
+            <button class="icon-btn" type="button" title="Düzenle" onclick="editWord(${index})">✎</button>
+            <button class="icon-btn danger" type="button" title="Sil" onclick="deleteWord(${index})">×</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".page").forEach(page => page.classList.remove("active"));
+      document.querySelectorAll(".tab-btn").forEach(button => button.classList.remove("active"));
+      document.getElementById(`page-${tab}`).classList.add("active");
+      document.getElementById(`tab-${tab}`).classList.add("active");
+      if (tab === "dictionary") renderDictionary();
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    document.addEventListener("keydown", event => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        correctText(true);
+      }
+      if (event.key === "Enter" && ["new-foreign", "new-turkish"].includes(event.target.id)) {
+        event.preventDefault();
+        addWord();
+      }
+    });
+
+    loadDictionary();
+    renderDictionary();
+    correctText(false);
+  </script>
+</body>
+</html>
